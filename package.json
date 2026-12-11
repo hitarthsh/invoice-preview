@@ -8,7 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
-    "next": "16.2.11",
+    "next": "16.4.5",
     "pdfkit": "^0.19.1",
     "qrcode": "^1.5.4",
     "qrcode.react": "^4.2.0",
