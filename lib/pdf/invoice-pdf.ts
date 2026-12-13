@@ -9,10 +9,8 @@ import {
   computeDueDate,
   formatInvoiceNumber,
 } from "../invoice/calc";
-import { getSampleInvoiceData } from "../invoice/store";
 
 export type { InvoiceData };
-export { getSampleInvoiceData };
 
 const LOGO_PNG = fs.readFileSync(path.join(process.cwd(), "lib/pdf/assets/cc-logo-print.png"));
 
@@ -35,7 +33,8 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<PDFKit.PDFDocu
   const dueDate = computeDueDate(data.meta.issueDate, data.meta.dueDays);
 
   const showBank = data.paymentVisibility?.showBankTransfer !== false;
-  const showUpi = data.paymentVisibility?.showUpiQr !== false;
+  const showUpi =
+    data.paymentVisibility?.showUpiQr !== false && Boolean(data.seller.bank?.upi?.trim());
 
   const upiAmount = calc.balanceDue > 0 && calc.amountPaid > 0 ? calc.balanceDue : calc.total;
   const upiUrl = `upi://pay?${new URLSearchParams({
@@ -160,7 +159,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<PDFKit.PDFDocu
     .fillColor(INK)
     .text(
       [
-        `Place of Supply: ${data.meta.placeOfSupply}`,
+        `Place of Supply: ${data.meta.placeOfSupply || "—"}`,
         `Tax: ${
           data.gstRate > 0
             ? calc.intraState
@@ -504,7 +503,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<PDFKit.PDFDocu
         .font("Helvetica")
         .fontSize(7.5)
         .fillColor(INK)
-        .text(`${website} — We build systems, not just websites.`, margin, bottomBarY + 12, {
+        .text(`${website}`, margin, bottomBarY + 12, {
           width: contentW * 0.72,
           align: "left",
           characterSpacing: 1.2,
@@ -524,7 +523,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<PDFKit.PDFDocu
         .font("Helvetica")
         .fontSize(7.5)
         .fillColor(INK)
-        .text(`${website} — We build systems, not just websites.`, margin, bottomBarY + 12, {
+        .text(`${website}`, margin, bottomBarY + 12, {
           width: contentW,
           align: "center",
           characterSpacing: 1.5,

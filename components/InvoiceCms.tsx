@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import CreativityCoderInvoiceSimple from "./CreativityCoderInvoiceSimple";
 import type { InvoiceData, InvoiceStatus, Party, PaymentRecord } from "../lib/invoice/types";
 import {
@@ -16,7 +15,6 @@ import {
   deleteInvoiceRecord,
   duplicateInvoiceRecord,
   generateId,
-  getSampleInvoiceData,
   hasDuplicateInvoiceNumber,
   loadClients,
   loadInvoices,
@@ -105,9 +103,9 @@ const STATUS_BADGES: Record<InvoiceStatus, string> = {
 
 export default function InvoiceCms() {
   const [view, setView] = useState<"dashboard" | "editor">("editor");
-  const [invoices, setInvoices] = useState<InvoiceData[]>(() => [getSampleInvoiceData()]);
+  const [invoices, setInvoices] = useState<InvoiceData[]>([]);
   const [clients, setClients] = useState<Party[]>([]);
-  const [data, setData] = useState<InvoiceData>(() => getSampleInvoiceData());
+  const [data, setData] = useState<InvoiceData>(() => createBlankInvoice([]));
   const [hydrated, setHydrated] = useState(false);
 
   // Dashboard filters
@@ -135,7 +133,7 @@ export default function InvoiceCms() {
     const loadedClients = loadClients();
     setInvoices(loadedInv);
     setClients(loadedClients);
-    if (loadedInv[0]) setData(loadedInv[0]);
+    setData(loadedInv[0] ?? createBlankInvoice(loadedInv));
     setHydrated(true);
   }, []);
 
@@ -486,12 +484,6 @@ export default function InvoiceCms() {
                 </button>
               </>
             )}
-            <Link
-              href="/v1"
-              className="border border-neutral-300 bg-white px-3.5 py-2 text-xs font-medium uppercase tracking-wider text-neutral-700 hover:bg-neutral-50"
-            >
-              V1 View
-            </Link>
           </div>
         </div>
 
@@ -539,7 +531,7 @@ export default function InvoiceCms() {
               <label className={labelCls}>Search Invoice # or Client</label>
               <input
                 className={inputCls}
-                placeholder="e.g. CC/2026-27/0042 or Acme..."
+                placeholder="Search by invoice # or client name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />

@@ -40,7 +40,7 @@ export interface InvoiceCalculation {
 }
 
 export function formatInvoiceNumber(meta: Pick<InvoiceData["meta"], "series" | "fy" | "seq">): string {
-  const series = (meta.series || "CC").trim().toUpperCase();
+  const series = (meta.series || "INV").trim().toUpperCase();
   const fy = (meta.fy || "2026-27").trim();
   const seq = String(Math.max(0, Math.floor(Number(meta.seq) || 0))).padStart(4, "0");
   return `${series}/${fy}/${seq}`;

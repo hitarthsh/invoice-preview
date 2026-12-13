@@ -5,64 +5,32 @@ const INVOICES_KEY = "cc_invoices_v2";
 const CLIENTS_KEY = "cc_clients_v2";
 const COMPANY_KEY = "cc_company_v2";
 
-export function getSampleInvoiceData(): InvoiceData {
+function getCurrentFinancialYear(now = new Date()): string {
+  const month = now.getMonth(); // 0 = Jan, 3 = Apr
+  const startYear = month >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  const endShort = String((startYear + 1) % 100).padStart(2, "0");
+  return `${startYear}-${endShort}`;
+}
+
+export function createEmptySeller(): InvoiceData["seller"] {
   return {
-    id: "sample-cc-2026-27-0042",
-    seller: {
-      name: "CREATIVITYCODER Pvt. Ltd.",
-      tagline: "Revenue Systems Studio",
-      address: "Ahmedabad, Gujarat, India — 380009",
-      email: "info@creativitycoder.com",
-      phone: "+91 84888 20605",
-      website: "creativitycoder.com",
-      gstin: "24ABCDE1234F1Z5",
-      pan: "ABCDE1234F",
-      stateCode: "24",
-      bank: {
-        name: "HDFC Bank",
-        accountHolder: "CREATIVITYCODER Pvt. Ltd.",
-        account: "50200012345678",
-        ifsc: "HDFC0001234",
-        branch: "CG Road, Navrangpura, Ahmedabad",
-        upi: "creativitycoder@hdfcbank",
-      },
+    name: "",
+    tagline: "",
+    address: "",
+    email: "",
+    phone: "",
+    website: "",
+    gstin: "",
+    pan: "",
+    stateCode: "",
+    bank: {
+      name: "",
+      accountHolder: "",
+      account: "",
+      ifsc: "",
+      branch: "",
+      upi: "",
     },
-    client: {
-      id: "client-acme",
-      name: "Acme Ventures Pvt. Ltd.",
-      companyName: "Acme Ventures Pvt. Ltd.",
-      contact: "Rahul Mehta",
-      address: "802, Titanium City Center, Ahmedabad, Gujarat — 380015",
-      email: "accounts@acmeventures.in",
-      phone: "+91 98765 43210",
-      gstin: "24XYZAB5678K1Z2",
-      stateCode: "24",
-    },
-    meta: {
-      series: "CC",
-      fy: "2026-27",
-      seq: 42,
-      issueDate: new Date().toISOString().slice(0, 10),
-      dueDays: 15,
-      placeOfSupply: "Gujarat (24)",
-      currency: "INR",
-      reference: "PO-ACME-1187",
-      paidOn: null,
-      status: "UNPAID",
-    },
-    items: [
-      { desc: "SaaS Platform Development — Phase 2", sac: "998314", qty: 1, unit: "Project", rate: 185000, discount: 0 },
-      { desc: "Lead Generation System", sac: "998365", qty: 1, unit: "System", rate: 65000, discount: 0 },
-      { desc: "Technical SEO Audit & Implementation", sac: "998365", qty: 1, unit: "Audit", rate: 28000, discount: 0 },
-      { desc: "AI Workflow Automation", sac: "998314", qty: 3, unit: "Workflow", rate: 12000, discount: 0 },
-    ],
-    gstRate: 18,
-    overallDiscount: 0,
-    otherCharges: 0,
-    notes: "Payment due within 15 days. 50% advance adjusted. Source code handover on full settlement.",
-    paymentTerms: "",
-    payments: [],
-    paymentVisibility: { showBankTransfer: true, showUpiQr: true },
   };
 }
 
@@ -94,13 +62,7 @@ function safeWrite<T>(key: string, value: T): void {
 }
 
 export function loadInvoices(): InvoiceData[] {
-  const list = safeRead<InvoiceData[]>(INVOICES_KEY, []);
-  if (list.length === 0) {
-    const sample = getSampleInvoiceData();
-    safeWrite(INVOICES_KEY, [sample]);
-    return [sample];
-  }
-  return list;
+  return safeRead<InvoiceData[]>(INVOICES_KEY, []);
 }
 
 export function saveInvoices(invoices: InvoiceData[]): void {
@@ -123,13 +85,11 @@ export function nextInvoiceSequence(invoices: InvoiceData[], series: string, fy:
 }
 
 export function createBlankInvoice(existingInvoices: InvoiceData[]): InvoiceData {
-  const sample = getSampleInvoiceData();
   const company = loadCompanyDefaults();
-  const series = company.series || sample.meta.series;
-  const fy = company.fy || sample.meta.fy;
+  const series = company.series || "INV";
+  const fy = company.fy || getCurrentFinancialYear();
   const seq = nextInvoiceSequence(existingInvoices, series, fy);
   return {
-    ...sample,
     id: generateId("inv"),
     seller: company.seller,
     client: {
@@ -140,20 +100,28 @@ export function createBlankInvoice(existingInvoices: InvoiceData[]): InvoiceData
       email: "",
       phone: "",
       gstin: "",
-      stateCode: company.seller.stateCode || "24",
+      stateCode: company.seller.stateCode || "",
     },
     meta: {
-      ...sample.meta,
       series,
       fy,
       seq,
       issueDate: new Date().toISOString().slice(0, 10),
+      dueDays: 15,
+      placeOfSupply: "",
+      currency: "INR",
       reference: "",
       paidOn: null,
       status: "DRAFT",
     },
-    items: [{ desc: "Consulting & Development Services", sac: "998314", qty: 1, unit: "Unit", rate: 0, discount: 0 }],
+    items: [{ desc: "", sac: "998314", qty: 1, unit: "Unit", rate: 0, discount: 0 }],
+    gstRate: 18,
+    overallDiscount: 0,
+    otherCharges: 0,
+    notes: "",
+    paymentTerms: "",
     payments: [],
+    paymentVisibility: { showBankTransfer: true, showUpiQr: true },
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -209,13 +177,7 @@ export function hasDuplicateInvoiceNumber(
 
 // ---------- Clients ----------
 export function loadClients(): Party[] {
-  const list = safeRead<Party[]>(CLIENTS_KEY, []);
-  if (list.length === 0) {
-    const sampleClient = getSampleInvoiceData().client;
-    safeWrite(CLIENTS_KEY, [sampleClient]);
-    return [sampleClient];
-  }
-  return list;
+  return safeRead<Party[]>(CLIENTS_KEY, []);
 }
 
 export function saveClients(clients: Party[]): void {
@@ -240,11 +202,10 @@ export interface CompanyDefaults {
 }
 
 export function loadCompanyDefaults(): CompanyDefaults {
-  const sample = getSampleInvoiceData();
   return safeRead<CompanyDefaults>(COMPANY_KEY, {
-    seller: sample.seller,
-    series: sample.meta.series,
-    fy: sample.meta.fy,
+    seller: createEmptySeller(),
+    series: "INV",
+    fy: getCurrentFinancialYear(),
   });
 }
 

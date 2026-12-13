@@ -11,10 +11,8 @@ import {
   resolveInvoiceStatus,
   type CalculatedItem,
 } from "../lib/invoice/calc";
-import { getSampleInvoiceData } from "../lib/invoice/store";
 
 export type { InvoiceData };
-export { getSampleInvoiceData };
 
 const fmtNum = (n: number) =>
   new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2 }).format(n);
@@ -43,11 +41,36 @@ type PageSlice = {
   pageNum: number;
 };
 
+function arePageSlicesEqual(a: PageSlice[], b: PageSlice[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const pa = a[i];
+    const pb = b[i];
+    if (
+      pa.pageNum !== pb.pageNum ||
+      pa.showFullHeader !== pb.showFullHeader ||
+      pa.showTotals !== pb.showTotals ||
+      pa.showPayFooter !== pb.showPayFooter ||
+      pa.items.length !== pb.items.length
+    ) {
+      return false;
+    }
+    for (let j = 0; j < pa.items.length; j++) {
+      const ia = pa.items[j];
+      const ib = pb.items[j];
+      if (ia.item !== ib.item || ia.desc !== ib.desc || ia.showNumbers !== ib.showNumbers) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 export default function CreativityCoderInvoiceSimple({
-  data = getSampleInvoiceData(),
+  data,
   showPreviewControls = true,
 }: {
-  data?: InvoiceData;
+  data: InvoiceData;
   showPreviewControls?: boolean;
 }) {
   const calc = useMemo(() => calculateInvoice(data), [data]);
@@ -71,7 +94,8 @@ export default function CreativityCoderInvoiceSimple({
   }, [data, calc.balanceDue]);
 
   const showBank = data.paymentVisibility?.showBankTransfer !== false;
-  const showUpi = data.paymentVisibility?.showUpiQr !== false;
+  const showUpi =
+    data.paymentVisibility?.showUpiQr !== false && Boolean(data.seller.bank?.upi?.trim());
   const upiAmount = calc.balanceDue > 0 && calc.amountPaid > 0 ? calc.balanceDue : calc.total;
 
   const upiUrl = useMemo(() => {
@@ -216,7 +240,7 @@ export default function CreativityCoderInvoiceSimple({
     current.showPayFooter = true;
     built.push(current);
 
-    setPages(built);
+    setPages((prev) => (arePageSlicesEqual(prev, built) ? prev : built));
     setActivePage((prev) => Math.min(prev, built.length));
   }, [calc.items]);
 
@@ -313,8 +337,12 @@ export default function CreativityCoderInvoiceSimple({
             </span>
           </div>
           <div className="text-[13px] text-neutral-800 mt-3 leading-relaxed">
-            {data.seller.address}
-            <br />
+            {data.seller.address && (
+              <>
+                {data.seller.address}
+                <br />
+              </>
+            )}
             {[data.seller.email, data.seller.phone].filter(Boolean).join(" · ")}
           </div>
           {(data.seller.gstin || data.seller.pan) && (
@@ -376,7 +404,7 @@ export default function CreativityCoderInvoiceSimple({
           )}
         </div>
         <div className="sm:text-right mono text-[12px] text-neutral-600 space-y-1">
-          <div>Place of Supply: {data.meta.placeOfSupply}</div>
+          <div>Place of Supply: {data.meta.placeOfSupply || "—"}</div>
           <div>
             Tax:{" "}
             {data.gstRate > 0
@@ -541,7 +569,9 @@ export default function CreativityCoderInvoiceSimple({
         <div className="mono text-[10px] tracking-[0.25em] text-neutral-700 uppercase">
           Authorised Signatory
         </div>
-        <div className="text-[12px] text-neutral-800 my-6">For {data.seller.name}</div>
+        <div className="text-[12px] text-neutral-800 my-6">
+          For {data.seller.name || "Company"}
+        </div>
         <div className="text-[12px] text-neutral-800">Authorised Signatory</div>
       </div>
     </div>
@@ -618,7 +648,7 @@ export default function CreativityCoderInvoiceSimple({
         <div ref={totalsRef}>{renderTotalsBlock()}</div>
         <div ref={payFooterRef}>{renderPayFooterBlock()}</div>
         <div ref={bottomBarRef} className="mono text-[10px] py-5 border-t px-8">
-          <span>{data.seller.website} — We build systems, not just websites.</span>
+          <span>{data.seller.website}.</span>
         </div>
       </div>
 
@@ -773,7 +803,7 @@ export default function CreativityCoderInvoiceSimple({
                   pages.length > 1 ? "flex justify-between items-center" : "text-center"
                 }`}
               >
-                <span>{data.seller.website} — We build systems, not just websites.</span>
+                <span>{data.seller.website}.</span>
                 {pages.length > 1 && (
                   <span className="text-neutral-500">
                     Page {page.pageNum} of {pages.length}
